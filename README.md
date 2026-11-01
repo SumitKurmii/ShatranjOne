@@ -1,3 +1,5 @@
+![C++ Engine CI](https://github.com/SumitKurmii/ShatranjOne/actions/workflows/ci.yml/badge.svg)
+
 # ShatranjOne
 
 A chess engine written in C++17, with CMake, GoogleTest, CTest, and GitHub Actions CI. The long-term goal is to build a full-stack chess platform around the custom engine.
@@ -12,9 +14,21 @@ A chess engine written in C++17, with CMake, GoogleTest, CTest, and GitHub Actio
 - React (planned)
 - Node.js (planned)
 
+## Roadmap
+
+- [x] Repository setup and GitHub Actions CI
+- [x] Position representation and FEN
+- [ ] Legal move generation and perft
+- [ ] Search
+- [ ] UCI protocol
+- [ ] Web application
+- [ ] Deployment
+
+See [PROJECT_VISION.md](PROJECT_VISION.md) for the complete roadmap, project architecture, scope, and technical decisions.
+
 ## Build
 
-### Windows
+### Windows (MinGW)
 
 From the repository root:
 
@@ -23,7 +37,7 @@ cmake -S engine -B engine/build -G "MinGW Makefiles"
 cmake --build engine/build
 ```
 
-### Linux or macOS
+### Linux / macOS / CI
 
 With a C++ compiler and CMake installed:
 
@@ -56,36 +70,21 @@ ctest --test-dir engine/build --output-on-failure
 
 **Latest reported local result: 81/81 tests passing.**
 
-This result was reported after the latest Position and FEN changes. The latest test-suite revision has not yet been independently verified in CI.
+**Latest reported GitHub Actions result: 81/81 tests passing.**
+
+The exact commit SHA associated with the reported CI run has not yet been confirmed.
 
 ## Continuous Integration
 
-GitHub Actions CI was configured for the C++ engine.
+GitHub Actions CI is configured for the C++ engine.
 
-The reported workflow covers:
+The workflow covers:
 - Debug
 - Release
 
 The workflow configures, builds, and runs CTest on `ubuntu-latest` for pushes and pull requests to `main`.
 
-The CI pipeline was also reported to have been tested with an intentional failure to verify that failing tests make the workflow fail.
-
-The latest 81-test revision still needs CI verification.
-
-## Roadmap
-
-- [x] Repository and build system
-- [x] Initial C++ executable
-- [x] GoogleTest integration
-- [x] GitHub Actions CI (initial infrastructure verified by author)
-- [x] Board representation and position state
-- [x] FEN parsing, validation, and serialization
-- [ ] Pseudo-legal and legal move generation
-- [ ] Special moves: castling, en passant, and promotion
-- [ ] Make/unmake with full position-state restoration
-- [ ] Perft validation against reference positions and node counts
-- [ ] Search and UCI protocol
-- [ ] Web application and game analysis
+The CI pipeline was also tested with an intentional failure to verify that failing tests make the workflow fail.
 
 ## Progress
 
@@ -126,7 +125,8 @@ The latest 81-test revision still needs CI verification.
 - [x] GoogleTest integrated
 - [x] CTest configured
 - [x] Initial test infrastructure verified
-- [x] 81/81 tests passing locally (latest author-reported result)
+- [x] 81/81 tests passing locally
+- [x] 81/81 tests passing in GitHub Actions (author-reported)
 
 ## Next Milestone: Legal Move Generation and Perft
 

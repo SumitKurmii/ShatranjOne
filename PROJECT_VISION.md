@@ -154,44 +154,7 @@ These features should be reconsidered after placements or when the core product 
 - Keep the architecture as simple as the current requirements allow.
 - Record significant design decisions, the alternatives rejected, and their trade-offs.
 
-## 10. Current State
-
-### Repository and Infrastructure
-
-The project has a C++17 executable, CMake build configuration, GoogleTest integration, and GitHub Actions CI. The initial infrastructure milestone was reported as completed by the author.
-
-### Position and FEN
-
-The Position and FEN implementation is present in the supplied source files.
-
-- 64-entry mailbox board (`a1 = 0`, `h8 = 63`).
-- Piece encoding and side-to-move state.
-- Castling rights and en-passant target.
-- Halfmove and fullmove counters.
-- Position reset and state accessors.
-- FEN parsing and serialization.
-- Validation of board placement, pieces, kings, castling rights, en-passant data, and move counters.
-- Transactional FEN loading.
-- FEN serialization and round-trip tests.
-
-**Testing status:** the author reports 81/81 tests passing locally after the latest changes. The latest 81-test revision has not been independently verified in CI.
-
-### Next Step
-
-Begin legal move generation using the existing Position representation and interfaces. Follow it with special moves, make/unmake, and perft validation.
-
-### Not Yet Implemented
-
-- Pseudo-legal and legal move generation.
-- Special move execution.
-- Make/unmake.
-- Perft.
-- Evaluation and search.
-- UCI.
-- React frontend and Node.js backend.
-- Game history and persistence.
-
-## 11. Definition of Success
+## 10. Definition of Success
 
 By the end of May 2027, Shatranj One should have:
 
