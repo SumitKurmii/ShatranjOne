@@ -40,9 +40,11 @@ FetchContent_MakeAvailable(googletest)
 # Enable testing
 enable_testing()
 
+
 add_executable(engine_tests
     tests/engine_test.cpp
     tests/position_test.cpp
+    tests/attack_test.cpp
     src/position.cpp
 )
 

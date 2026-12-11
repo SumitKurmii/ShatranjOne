@@ -77,6 +77,8 @@ public:
     int getPieceCode(int square) const;
     bool loadFEN(const std::string& fen);
     std::string fenSerialization() const;
-
+    bool isSquareAttacked(int square, Color byColor) const;
+    int findKing(Color color) const;
+    bool isInCheck(Color color) const;
 };
 #endif

@@ -502,3 +502,103 @@ std::string Position::fenSerialization() const {
 
     return s;
 }
+
+
+
+//Move GENRATION
+// attacked or in check functions
+//check if a square is attacked by a specific color
+
+bool Position::isSquareAttacked(int square, Color byColor) const {
+    if (square < 0 || square >= 64) {
+        return false;
+    }
+
+    int r = square / 8;
+    int f = square % 8;
+
+    auto valid=[](int r, int f) {
+        return r >= 0 && r < 8 && f >= 0 && f < 8;
+    };
+    int sign = (byColor == WHITE) ? 1 : -1;
+    int potentialRank = r - sign;
+    if (byColor != WHITE && byColor != BLACK)
+    return false;
+   for (int deltaf : {-1, 1}) {
+        int potentialFile = f + deltaf;
+
+        if (valid(potentialRank, potentialFile) &&
+            board[potentialRank * 8 + potentialFile] == sign * WP)
+            return true;
+    }
+    constexpr int knightOffsets[8][2] = {
+    {2, 1}, {2, -1},
+    {-2, 1}, {-2, -1},
+    {1, 2}, {1, -2},
+    {-1, 2}, {-1, -2}
+};
+
+for (const auto& offset : knightOffsets) {
+    int nr = r + offset[0];
+    int nf = f + offset[1];
+
+    if (valid(nr, nf) &&
+        board[nr * 8 + nf] == sign * WN)
+        return true;
+}
+constexpr int directions[8][2] = {
+    {1, 0}, {-1, 0},
+    {0, 1}, {0, -1},
+    {1, 1}, {1, -1},
+    {-1, 1}, {-1, -1}
+};
+for (const auto& dir : directions) {
+    int dr = dir[0];
+    int df = dir[1];
+
+    int nr = r + dr;
+    int nf = f + df;
+
+    bool diagonal = dr != 0 && df != 0;
+    int distance = 1;
+
+    while (valid(nr, nf)) {
+        int piece = board[nr * 8 + nf];
+
+        if (piece != EMPTY) {
+            if (piece == sign * WQ ||
+                piece == sign * (diagonal ? WB : WR) ||
+                (distance == 1 && piece == sign * WK))
+                return true;
+
+            break;
+        }
+
+        nr += dr;
+        nf += df;
+        distance++;
+    }}
+return false;
+}
+
+// Find the square of the king of the specified color
+int Position::findKing(Color color) const {
+    if (color != WHITE && color != BLACK)
+        return NO_SQUARE;
+
+    int kingCode = (color == WHITE) ? WK : BK;
+
+    for (int sq = 0; sq < 64; sq++) {
+        if (board[sq] == kingCode)
+            return sq;
+    }
+
+    return NO_SQUARE;
+}
+// Check if the king of the specified color is in check
+bool Position::isInCheck(Color color) const {
+    int kingSquare = findKing(color);
+    if (kingSquare == NO_SQUARE)
+        return false;
+    return isSquareAttacked(kingSquare, (color == WHITE) ? BLACK : WHITE);
+}
