@@ -741,3 +741,256 @@ void Position::unmakeMove(const Move& move, const UndoState& undo) {
 
     
 }
+
+//PseudoLegalMOVE GENRATION 
+std::vector<Move> Position::generatePseudoLegalMoves() const {
+    std::vector<Move> moves;
+
+    int sign = (sideToMove == WHITE) ? 1 : -1;
+
+    for (int sq = 0; sq < 64; sq++) {
+        int piece = board[sq] * sign;
+
+        if (piece <= 0)
+            continue;
+
+        switch (piece) {
+            case WP:
+                generatePawnMoves(sq, moves);
+                break;
+
+            case WN:
+                generateKnightMoves(sq, moves);
+                break;
+
+            case WB:
+            case WR:
+            case WQ:
+                generateSlidingMoves(sq, moves);
+                break;
+
+            case WK:
+                generateKingMoves(sq, moves);
+                break;
+        }
+    }
+
+    return moves;
+}
+
+//Private function to generate knight moves
+
+void Position::generateKnightMoves(int square, std::vector<Move>& moves) const {
+
+
+    constexpr int offsets[8][2] = {
+        {2, 1}, {2, -1},
+        {-2, 1}, {-2, -1},
+        {1, 2}, {1, -2},
+        {-1, 2}, {-1, -2}
+    };
+
+    int r = square / 8;
+    int f = square % 8;
+
+    int sign = (sideToMove == WHITE) ? 1 : -1;
+
+    for (const auto& offset : offsets) {
+        int nr = r + offset[0];
+        int nf = f + offset[1];
+
+        if (nr < 0 || nr >= 8 || nf < 0 || nf >= 8)
+            continue;
+
+        int to = nr * 8 + nf;
+        int target = board[to] * sign;
+
+        if (target <= 0 && target != BK)
+            moves.push_back({square, to});
+    }
+}
+
+//Private function to generate sliding moves (bishop, rook, queen)
+void Position::generateSlidingMoves(int square, std::vector<Move>& moves) const {
+
+    constexpr int directions[8][2] = {
+        {1, 0}, {-1, 0},
+        {0, 1}, {0, -1},
+        {1, 1}, {1, -1},
+        {-1, 1}, {-1, -1}
+    };
+
+    int r = square / 8;
+    int f = square % 8;
+
+    int sign = (sideToMove == WHITE) ? 1 : -1;
+    int piece = board[square] * sign;
+
+    for (const auto& dir : directions) {
+        int dr = dir[0];
+        int df = dir[1];
+
+        bool diagonal = dr != 0 && df != 0;
+
+        if (piece == WR && diagonal)
+            continue;
+
+        if (piece == WB && !diagonal)
+            continue;
+
+        int nr = r + dr;
+        int nf = f + df;
+
+        while (nr >= 0 && nr < 8 &&
+               nf >= 0 && nf < 8) {
+
+            int to = nr * 8 + nf;
+            int target = board[to] * sign;
+
+            if (target > 0 || target == BK)
+                break;
+
+            moves.push_back({square, to});
+
+            if (target < 0)
+                break;
+
+            nr += dr;
+            nf += df;
+
+        }
+    }
+  
+    
+}
+
+// Private function to generate king moves
+void Position::generateKingMoves(int square, std::vector<Move>& moves) const {
+
+    int r = square / 8;
+    int f = square % 8;
+
+    int sign = (sideToMove == WHITE) ? 1 : -1;
+
+    for (int dr = -1; dr <= 1; dr++) {
+        for (int df = -1; df <= 1; df++) {
+
+            if (dr == 0 && df == 0)
+                continue;
+
+            int nr = r + dr;
+            int nf = f + df;
+
+            if (nr < 0 || nr >= 8 ||
+                nf < 0 || nf >= 8)
+                continue;
+
+            int to = nr * 8 + nf;
+            int target = board[to] * sign;
+
+            if (target <= 0 && target != BK)
+                moves.push_back({square, to});
+        }
+    }
+
+    // Castling moves
+int home = (sideToMove == WHITE) ? E1 : E8;
+int rights = (sideToMove == WHITE) ? 0 : 2;
+
+Color enemy = (sideToMove == WHITE) ? BLACK : WHITE;
+
+if (square != home || isSquareAttacked(home, enemy))
+    return;
+
+// Kingside castling
+if (castlingRights[rights] &&
+    board[home + 3] == sign * WR &&
+    board[home + 1] == EMPTY &&
+    board[home + 2] == EMPTY &&
+    !isSquareAttacked(home + 1, enemy) &&
+    !isSquareAttacked(home + 2, enemy)) {
+
+    moves.push_back({home, home + 2, CASTLING});
+}
+
+// Queenside castling
+if (castlingRights[rights + 1] &&
+    board[home - 4] == sign * WR &&
+    board[home - 1] == EMPTY &&
+    board[home - 2] == EMPTY &&
+    board[home - 3] == EMPTY &&
+    !isSquareAttacked(home - 1, enemy) &&
+    !isSquareAttacked(home - 2, enemy)) {
+
+    moves.push_back({home, home - 2, CASTLING});
+}
+}
+
+//Private function to generate pawn moves
+void Position::generatePawnMoves( int square, std::vector<Move>& moves) const {
+
+    int r = square / 8;
+    int f = square % 8;
+
+    int sign = (sideToMove == WHITE) ? 1 : -1;
+    int startRank = (sideToMove == WHITE) ? 1 : 6;
+    int promotionRank = (sideToMove == WHITE) ? 7 : 0;
+
+    int nr = r + sign;
+
+    if (nr < 0 || nr >= 8)
+        return;
+
+    // Add normal or promotion moves
+    auto addMove = [&](int to) {
+        if (nr == promotionRank) {
+            for (int piece : {WQ, WR, WB, WN}) {
+                moves.push_back({
+                    square, to, PROMOTION, sign * piece
+                });
+            }
+        } else {
+            moves.push_back({square, to});
+        }
+    };
+
+    // Single and double pawn pushes
+    int to = nr * 8 + f;
+
+    if (board[to] == EMPTY) {
+        addMove(to);
+
+        if (r == startRank) {
+            int doubleTo = (r + 2 * sign) * 8 + f;
+
+            if (board[doubleTo] == EMPTY)
+                moves.push_back({
+                    square, doubleTo, DOUBLE_PAWN_PUSH
+                });
+        }
+    }
+
+    // Diagonal captures and en passant
+    for (int df : {-1, 1}) {
+        int nf = f + df;
+
+        if (nf < 0 || nf >= 8)
+            continue;
+
+        int to = nr * 8 + nf;
+        int target = board[to] * sign;
+
+        if (target < 0 && target != BK) {
+            addMove(to);
+        }
+        else if (target == EMPTY &&
+                 to == enPassantTargetSquare &&
+                 r == (sideToMove == WHITE ? 4 : 3) &&
+                 board[to - sign * 8] == -sign * WP) {
+
+            moves.push_back({square, to, EN_PASSANT});
+        }
+    }
+}
+
+//

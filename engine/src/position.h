@@ -4,6 +4,8 @@
 #include "move.h"
 #include <bitset>
 #include <iostream>
+#include <vector>
+
 enum Color {
     WHITE,
     BLACK
@@ -47,6 +49,11 @@ private:
     int enPassantTargetSquare;
     int halfMoveClock;
     int fullMoveNumber;
+    // Move generation functions
+    void generatePawnMoves(int square, std::vector<Move>& moves) const;
+    void generateKnightMoves(int square, std::vector<Move>& moves) const;
+    void generateSlidingMoves(int square, std::vector<Move>& moves) const;
+    void generateKingMoves(int square, std::vector<Move>& moves) const;
 
 public:
     Position();
@@ -83,5 +90,7 @@ public:
 
 void makeMove(const Move& move, UndoState& undo);
 void unmakeMove(const Move& move, const UndoState& undo);
+// Move generation functions Main
+std::vector<Move> generatePseudoLegalMoves() const;
 };
 #endif
