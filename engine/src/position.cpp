@@ -602,3 +602,142 @@ bool Position::isInCheck(Color color) const {
         return false;
     return isSquareAttacked(kingSquare, (color == WHITE) ? BLACK : WHITE);
 }
+
+
+
+// **Make a move on the board and update the position state**
+
+void Position::makeMove(const Move& move, UndoState& undo) {
+    int from = move.from;
+    int to = move.to;
+
+    int movingPiece = board[from];
+// Save the current state for undo
+    undo.capturedPiece = board[to];
+    undo.castlingRights = castlingRights;
+    undo.enPassantTargetSquare = enPassantTargetSquare;
+    undo.halfMoveClock = halfMoveClock;
+    undo.fullMoveNumber = fullMoveNumber;
+// Handle en-passant capture
+    if (move.type == EN_PASSANT) {
+    int capturedSquare = to +
+        ((sideToMove == WHITE) ? -8 : 8);
+
+    undo.capturedPiece = board[capturedSquare];
+    board[capturedSquare] = EMPTY;
+   }
+// Move the piece and handle promotion
+    board[to] = (move.type == PROMOTION)
+               ? move.promotion
+               : movingPiece;
+
+    board[from] = EMPTY;
+    // Handle castling
+    if (move.type == CASTLING) {
+    int rookFrom;
+    int rookTo;
+
+    if (to > from) {
+        rookFrom = from + 3;
+        rookTo = from + 1;
+    } else {
+        rookFrom = from - 4;
+        rookTo = from - 1;
+    }
+
+    board[rookTo] = board[rookFrom];
+    board[rookFrom] = EMPTY;
+}
+// Reset half-move clock if a pawn moved or a piece was captured
+
+    if(movingPiece == WP || movingPiece == BP || undo.capturedPiece != EMPTY) {
+        halfMoveClock = 0;
+    } else {
+        halfMoveClock++;
+    }
+    if (sideToMove == BLACK) {
+        fullMoveNumber++;
+    }
+
+// Handle special moves
+    enPassantTargetSquare = NO_SQUARE;
+
+    if (move.type == DOUBLE_PAWN_PUSH) {
+    enPassantTargetSquare = (from + to) / 2;
+    }
+      
+
+// Update side to move
+    sideToMove = (sideToMove == WHITE) ? BLACK : WHITE;
+
+    // Update castling rights based on the move
+    if (movingPiece == WK) {
+    castlingRights[0] = false;
+    castlingRights[1] = false;
+     }
+     else if (movingPiece == BK) {
+    castlingRights[2] = false;
+    castlingRights[3] = false;
+    }
+    else if (movingPiece == WR) {
+        if (from == H1) {
+            castlingRights[0] = false;
+        } else if (from == A1) {
+            castlingRights[1] = false;
+        }
+    }
+    else if (movingPiece == BR) {
+        if (from == H8) {
+            castlingRights[2] = false;
+        } else if (from == A8) {
+            castlingRights[3] = false;
+        }
+    }
+    if (undo.capturedPiece == WR) {
+    if (to == H1)
+        castlingRights[0] = false;
+    else if (to == A1)
+        castlingRights[1] = false;
+    }
+    else if (undo.capturedPiece == BR) {
+    if (to == H8)
+        castlingRights[2] = false;
+    else if (to == A8)
+        castlingRights[3] = false;
+     }
+}
+
+//**unmakeMove - Reverts a move and restores the previous board state */
+
+void Position::unmakeMove(const Move& move, const UndoState& undo) {
+    int from = move.from;
+    int to = move.to;
+
+    sideToMove = (sideToMove == WHITE) ? BLACK : WHITE;
+    // Restore the board state
+    
+    board[from] = (move.type == PROMOTION)
+                ? ((sideToMove == WHITE) ? WP : BP)
+                : board[to];
+  if(move.type == EN_PASSANT){
+    int capturedSquare= to + ((sideToMove ==WHITE)? -8:8);
+    board[capturedSquare]=undo.capturedPiece;
+    board[to]=EMPTY;
+  }else{
+    board[to] = undo.capturedPiece;
+  }
+  if (move.type == CASTLING) {
+    int rookFrom = (to > from) ? from + 3 : from - 4;
+    int rookTo = (to > from) ? from + 1 : from - 1;
+
+    board[rookFrom] = board[rookTo];
+    board[rookTo] = EMPTY;
+}
+    // restore metadata
+    castlingRights = undo.castlingRights;
+    enPassantTargetSquare = undo.enPassantTargetSquare;
+    halfMoveClock = undo.halfMoveClock;
+    fullMoveNumber = undo.fullMoveNumber;
+
+    
+}

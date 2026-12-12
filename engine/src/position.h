@@ -1,7 +1,7 @@
 #ifndef POSITION_H
 #define POSITION_H
 #include <string>
-
+#include "move.h"
 #include <bitset>
 #include <iostream>
 enum Color {
@@ -80,5 +80,8 @@ public:
     bool isSquareAttacked(int square, Color byColor) const;
     int findKing(Color color) const;
     bool isInCheck(Color color) const;
+
+void makeMove(const Move& move, UndoState& undo);
+void unmakeMove(const Move& move, const UndoState& undo);
 };
 #endif

@@ -41,10 +41,12 @@ FetchContent_MakeAvailable(googletest)
 enable_testing()
 
 
+
 add_executable(engine_tests
     tests/engine_test.cpp
     tests/position_test.cpp
     tests/attack_test.cpp
+    tests/move_test.cpp
     src/position.cpp
 )
 
