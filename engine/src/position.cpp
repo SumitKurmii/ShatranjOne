@@ -161,7 +161,7 @@ bool Position::loadFEN(const std::string& fen) {
     std::stringstream ss(fen);
 
     std::string boardPart;
-    char sidePart;
+   std::string sidePart;
     std::string castlingPart;
     std::string enPassantPart;
     int halfMovePart;
@@ -261,10 +261,10 @@ bool Position::loadFEN(const std::string& fen) {
     }
 
     // 3. Side to move.
-    if (sidePart == 'w') {
+    if (sidePart == "w") {
         parsed.setSideToMove(WHITE);
     }
-    else if (sidePart == 'b') {
+    else if (sidePart == "b") {
         parsed.setSideToMove(BLACK);
     }
     else {

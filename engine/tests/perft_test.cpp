@@ -83,7 +83,13 @@ INSTANTIATE_TEST_SUITE_P(
 
         PerftCase{POS6, 1, 46},
         PerftCase{POS6, 2, 2079},
-        PerftCase{POS6, 3, 89890}
+        PerftCase{POS6, 3, 89890},
+
+        PerftCase{KIWIPETE, 4, 4085603},
+         PerftCase{POS3, 4, 43238},
+          PerftCase{POS4, 4, 422333},
+           PerftCase{POS5, 4, 2103487},
+           PerftCase{POS6, 4, 3894594}
     )
 );
 
