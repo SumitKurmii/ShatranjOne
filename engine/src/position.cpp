@@ -1,5 +1,6 @@
 #include "position.h"
 #include <sstream>
+#include <charconv>
 using namespace std;
 Position::Position() {
     for (int i = 0; i < 64; i++) {
@@ -155,26 +156,49 @@ int Position::getPieceCode(int square) const {
 
 
 // fen parsing function 
-
 bool Position::loadFEN(const std::string& fen) {
     Position parsed;
     std::stringstream ss(fen);
 
     std::string boardPart;
-   std::string sidePart;
+    std::string sidePart;
     std::string castlingPart;
     std::string enPassantPart;
-    int halfMovePart;
-    int fullMovePart;
+    std::string halfMoveStr;
+    std::string fullMoveStr;
 
-    // Extract exactly six fields.
+    // Extract exactly six whitespace-separated fields.
     if (!(ss >> boardPart >> sidePart >> castlingPart
-             >> enPassantPart >> halfMovePart >> fullMovePart)) {
+             >> enPassantPart >> halfMoveStr >> fullMoveStr)) {
         return false;
     }
 
     std::string extraField;
     if (ss >> extraField) {
+        return false;
+    }
+
+    // Strict numeric field parsing.
+    int halfMovePart;
+    int fullMovePart;
+
+    auto parseCounter = [](const std::string& str, int& value) {
+        if (str.empty()) return false;
+
+        for (char c : str) {
+            if (c < '0' || c > '9') return false;
+        }
+
+        auto result = std::from_chars(
+            str.data(), str.data() + str.size(), value
+        );
+
+        return result.ec == std::errc{} &&
+               result.ptr == str.data() + str.size();
+    };
+
+    if (!parseCounter(halfMoveStr, halfMovePart) ||
+        !parseCounter(fullMoveStr, fullMovePart)) {
         return false;
     }
 
@@ -365,10 +389,11 @@ bool Position::loadFEN(const std::string& fen) {
                 return false;
             }
         }
-         // A double pawn push resets the halfmove clock.
+
+        // A double pawn push resets the halfmove clock.
         if (halfMovePart != 0) {
-           return false;
-         }
+            return false;
+        }
 
         parsed.setEnPassantTargetSquare(epSquare);
     }
@@ -377,12 +402,13 @@ bool Position::loadFEN(const std::string& fen) {
     if (halfMovePart < 0 || fullMovePart < 1) {
         return false;
     }
+
     parsed.setHalfMoveClock(halfMovePart);
     parsed.setFullMoveNumber(fullMovePart);
+
     *this = parsed;
     return true;
 }
-
 //fen Serialization
 std::string Position::fenSerialization() const {
     std::string s;

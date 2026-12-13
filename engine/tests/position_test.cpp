@@ -314,7 +314,17 @@ INSTANTIATE_TEST_SUITE_P(
         "4k3/8/8/4P3/8/8/8/4K3 w - e6 0 1",
 
         // Previous pawn starting square not empty
-        "4k3/4p3/8/4p3/8/8/8/4K3 w - e6 0 1"
+        "4k3/4p3/8/4p3/8/8/8/4K3 w - e6 0 1",
+        "r3k2r/8/8/8/8/8/8/R3K2R wKQkq - 0 1",
+"r3k2r/8/8/8/8/8/8/R3K2R bKQkq - 0 1",
+"4k3/8/8/8/8/8/8/4K3 w - - 0+1",
+"4k3/8/8/8/8/8/8/4K3 w- - 0 1",
+// Invalid numeric fields
+"4k3/8/8/8/8/8/8/4K3 w - - +0 1",
+"4k3/8/8/8/8/8/8/4K3 w - - 0 +1",
+"4k3/8/8/8/8/8/8/4K3 w - - 12abc 1",
+"4k3/8/8/8/8/8/8/4K3 w - - 99999999999999 1",
+"4k3/8/8/8/8/8/8/4K3 w - - 0 99999999999999"
     )
 );
 
@@ -563,6 +573,8 @@ INSTANTIATE_TEST_SUITE_P(
 
         // 10. Mixed pieces
         "4k3/1p3pp1/2n5/3P4/4B3/8/PPP3P1/4K3 w - - 6 32"
+        // Glued side and castling fields
+
     )
 );
 
