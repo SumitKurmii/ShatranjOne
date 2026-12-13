@@ -1034,3 +1034,13 @@ std::vector<Move> Position::generateLegalMoves() {
     }
     return legalMoves;
 }
+
+bool Position::isCheckmate() {
+    return isInCheck(sideToMove) &&
+           generateLegalMoves().empty();
+}
+
+bool Position::isStalemate() {
+    return !isInCheck(sideToMove) &&
+           generateLegalMoves().empty();
+}

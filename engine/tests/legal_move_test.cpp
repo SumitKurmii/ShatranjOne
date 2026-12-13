@@ -309,3 +309,86 @@ TEST(LegalMoves, PositionRemainsUnchanged) {
         EXPECT_EQ(p.fenSerialization(), before);
     }
 }
+
+TEST(GameStatus, BlackCheckmated) {
+    Position p;
+    ASSERT_TRUE(p.loadFEN(
+        "7k/6Q1/5K2/8/8/8/8/8 b - - 0 1"));
+
+    EXPECT_TRUE(p.isCheckmate());
+    EXPECT_FALSE(p.isStalemate());
+}
+
+TEST(GameStatus, WhiteCheckmated) {
+    Position p;
+    ASSERT_TRUE(p.loadFEN(
+        "8/8/8/8/8/5k2/6q1/7K w - - 0 1"));
+
+    EXPECT_TRUE(p.isCheckmate());
+    EXPECT_FALSE(p.isStalemate());
+}
+
+TEST(GameStatus, BlackStalemated) {
+    Position p;
+    ASSERT_TRUE(p.loadFEN(
+        "7k/5Q2/6K1/8/8/8/8/8 b - - 0 1"));
+
+    EXPECT_FALSE(p.isCheckmate());
+    EXPECT_TRUE(p.isStalemate());
+}
+
+TEST(GameStatus, WhiteStalemated) {
+    Position p;
+    ASSERT_TRUE(p.loadFEN(
+        "8/8/8/8/8/6k1/5q2/7K w - - 0 1"));
+
+    EXPECT_FALSE(p.isCheckmate());
+    EXPECT_TRUE(p.isStalemate());
+}
+
+TEST(GameStatus, StartingPosition) {
+    Position p;
+    ASSERT_TRUE(p.loadFEN(
+        "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"));
+
+    EXPECT_FALSE(p.isCheckmate());
+    EXPECT_FALSE(p.isStalemate());
+}
+
+TEST(GameStatus, CheckButNotCheckmate) {
+    Position p;
+    ASSERT_TRUE(p.loadFEN(
+        "4k3/8/8/8/8/8/4R3/K7 b - - 0 1"));
+
+    ASSERT_TRUE(p.isInCheck(BLACK));
+
+    EXPECT_FALSE(p.isCheckmate());
+    EXPECT_FALSE(p.isStalemate());
+}
+TEST(GameStatus, PositionUnchangedInCheck) {
+    Position p;
+    ASSERT_TRUE(p.loadFEN(
+        "4k3/8/8/8/8/8/4R3/K7 b - - 0 1"));
+
+    const auto before = p.fenSerialization();
+
+    p.isCheckmate();
+    EXPECT_EQ(p.fenSerialization(), before);
+
+    p.isStalemate();
+    EXPECT_EQ(p.fenSerialization(), before);
+}
+
+TEST(GameStatus, PositionUnchangedWithEnPassant) {
+    Position p;
+    ASSERT_TRUE(p.loadFEN(
+        "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1"));
+
+    const auto before = p.fenSerialization();
+
+    p.isCheckmate();
+    EXPECT_EQ(p.fenSerialization(), before);
+
+    p.isStalemate();
+    EXPECT_EQ(p.fenSerialization(), before);
+}

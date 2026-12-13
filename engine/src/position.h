@@ -93,5 +93,7 @@ void unmakeMove(const Move& move, const UndoState& undo);
 // Move generation functions Main
 std::vector<Move> generatePseudoLegalMoves() const;
 std::vector<Move> generateLegalMoves();
+bool isCheckmate();
+bool isStalemate();
 };
 #endif
