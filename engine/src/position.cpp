@@ -993,4 +993,18 @@ void Position::generatePawnMoves( int square, std::vector<Move>& moves) const {
     }
 }
 
-//
+//** Generate legal moves by filtering pseudo-legal moves */
+std::vector<Move> Position::generateLegalMoves() {
+    vector<Move> pseudoMoves = generatePseudoLegalMoves();
+    vector<Move> legalMoves;
+    const Color PreviousSideToMove = sideToMove;
+    for(const Move& move : pseudoMoves){
+        UndoState undo;
+        makeMove(move,undo);
+        if(!isInCheck(PreviousSideToMove)){
+            legalMoves.push_back(move);
+        }
+        unmakeMove(move,undo);
+    }
+    return legalMoves;
+}

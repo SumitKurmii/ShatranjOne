@@ -48,6 +48,7 @@ add_executable(engine_tests
     tests/attack_test.cpp
     tests/move_test.cpp
     tests/move_generation_test.cpp
+    tests/legal_move_test.cpp
     src/position.cpp
 )
 
