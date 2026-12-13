@@ -2,136 +2,259 @@
 
 # ShatranjOne
 
-A chess engine written in C++17, with CMake, GoogleTest, CTest, and GitHub Actions CI. The long-term goal is to build a full-stack chess platform around the custom engine.
+ShatranjOne is a chess engine developed from scratch in C++17, with the long-term goal of building a full-stack chess platform for playing, reviewing and analysing chess games.
 
-## Tech Stack
+The project prioritises correctness, maintainability, algorithmic understanding and reproducible testing before search optimisation and application development.
+
+## Technology Stack
+
+### Implemented
 
 - C++17
 - CMake
 - GoogleTest
 - CTest
-- GitHub Actions CI
-- React (planned)
-- Node.js (planned)
+- GitHub Actions
 
-## Roadmap
+### Planned
 
-- [x] Repository setup and GitHub Actions CI
-- [x] Position representation and FEN
-- [ ] Legal move generation and perft
-- [ ] Search
-- [ ] UCI protocol
-- [ ] Web application
-- [ ] Deployment
+- React frontend
+- Node.js backend
+- UCI-based engine communication
+- PostgreSQL for game persistence
 
-See [PROJECT_VISION.md](PROJECT_VISION.md) for the complete roadmap, project architecture, scope, and technical decisions.
+## Current Development Status
 
-## Build
+**Last updated:** December 13, 2026
 
-### Windows (MinGW)
+- Local tests: **227/227 passing**
+- Reference perft tests: **22/22 passing**
+- GitHub Actions: **Successful**
+- Verified engine commit: `296fce1`
+- [Verified CI run #18](https://github.com/SumitKurmii/ShatranjOne/actions/runs/49115226665)
 
-From the repository root:
+The engine currently supports position management, legal move generation, special chess moves, reversible moves, coordinate notation and recursive perft validation.
+
+Search, evaluation and UCI are not implemented yet.
+
+## Implemented Features
+
+### Position Management
+
+- 64-square mailbox board representation
+- Square indexing from `a1 = 0` to `h8 = 63`
+- Signed piece encoding
+- Side-to-move tracking
+- Castling rights
+- En passant target square
+- Halfmove and fullmove counters
+
+### FEN Support
+
+- Parsing and serialization of all six FEN fields
+- Board placement and piece validation
+- King-count validation
+- Castling-rights validation
+- En passant validation
+- Transactional FEN loading
+- FEN round-trip testing
+
+### Attack and Check Detection
+
+- Pawn, knight and king attacks
+- Bishop, rook and queen attacks
+- Directional traversal and blocker detection
+- King location
+- Check detection
+
+### Move Execution
+
+- Normal moves and captures
+- Double pawn pushes
+- Castling
+- En passant
+- All four promotion choices
+- Reversible move execution using `UndoState`
+- Restoration of board state and position metadata
+
+### Move Generation
+
+- Pseudo-legal move generation for all pieces
+- Legal move filtering using make/unmake and king safety
+- Special move generation
+- Castling safety checks
+- Pinned-piece handling
+- Check evasion and double-check handling
+
+### Move Notation
+
+- Square-index conversion
+- Coordinate move notation
+- Promotion suffixes
+- Examples: `e2e4`, `e1g1`, `e5d6`, `e7e8q`
+
+### Perft
+
+- Recursive legal game-tree traversal
+- 64-bit node counts
+- Reference position validation
+- Position restoration after recursive traversal
+
+## Reference Perft Results
+
+The following reference counts have passed automated tests.
+
+| Position | Depth 1 | Depth 2 | Depth 3 | Depth 4 |
+|---|---:|---:|---:|---:|
+| Starting position | 20 | 400 | 8,902 | 197,281 |
+| Kiwipete | 48 | 2,039 | 97,862 | — |
+| Position 3 | 14 | 191 | 2,812 | — |
+| Position 4 | 6 | 264 | 9,467 | — |
+| Position 5 | 44 | 1,486 | 62,379 | — |
+| Position 6 | 46 | 2,079 | 89,890 | — |
+
+A dash indicates a depth not yet tested by the current reference suite.
+
+Reference: [Chess Programming Wiki — Perft Results](https://www.chessprogramming.org/Perft_Results).
+
+## Automated Testing
+
+| Test category | Passing tests |
+|---|---:|
+| Engine setup and Position/FEN | 81 |
+| Attack and check detection | 30 |
+| Make/unmake | 32 |
+| Pseudo-legal move generation | 30 |
+| Legal move filtering | 20 |
+| Coordinate notation | 12 |
+| Perft | 22 |
+| **Total** | **227** |
+
+## Repository Structure
+
+```text
+ShatranjOne/
+├── .github/
+│   └── workflows/
+├── engine/
+│   ├── src/
+│   │   ├── main.cpp
+│   │   ├── position.h
+│   │   ├── position.cpp
+│   │   ├── move.h
+│   │   ├── move.cpp
+│   │   ├── perft.h
+│   │   └── perft.cpp
+│   ├── tests/
+│   │   ├── engine_test.cpp
+│   │   ├── position_test.cpp
+│   │   ├── attack_test.cpp
+│   │   ├── move_test.cpp
+│   │   ├── move_generation_test.cpp
+│   │   ├── legal_move_test.cpp
+│   │   ├── move_notation_test.cpp
+│   │   └── perft_test.cpp
+│   └── CMakeLists.txt
+├── PROJECT_VISION.md
+└── README.md
+```
+
+## Build Instructions
+
+Run the following commands from the repository root.
+
+### Windows — MinGW
 
 ```powershell
 cmake -S engine -B engine/build -G "MinGW Makefiles"
 cmake --build engine/build
 ```
 
-### Linux / macOS / CI
-
-With a C++ compiler and CMake installed:
+### Linux / macOS
 
 ```bash
 cmake -S engine -B engine/build
 cmake --build engine/build
 ```
 
+GoogleTest is obtained through CMake FetchContent.
+
 ## Run the Engine
 
-### Windows
+Windows:
 
 ```powershell
 .\engine\build\shatranj-one.exe
 ```
 
-### Linux or macOS
+Linux / macOS:
 
 ```bash
 ./engine/build/shatranj-one
 ```
 
+The executable currently provides basic engine identification. An interactive chess interface and UCI support are planned.
+
 ## Run Tests
 
-From the repository root:
+Run the complete test suite:
 
 ```bash
 ctest --test-dir engine/build --output-on-failure
 ```
 
-**Latest reported local result: 81/81 tests passing.**
+Run only perft tests:
 
-**Latest reported GitHub Actions result: 81/81 tests passing.**
-
-The exact commit SHA associated with the reported CI run has not yet been confirmed.
+```bash
+ctest --test-dir engine/build -R Perft --output-on-failure
+```
 
 ## Continuous Integration
 
-GitHub Actions CI is configured for the C++ engine.
+GitHub Actions configures, builds and tests the engine on Ubuntu using both Debug and Release configurations.
 
-The workflow covers:
-- Debug
-- Release
+CI runs on pushes and pull requests to `main`.
 
-The workflow configures, builds, and runs CTest on `ubuntu-latest` for pushes and pull requests to `main`.
+## Development Roadmap
 
-The CI pipeline was also tested with an intentional failure to verify that failing tests make the workflow fail.
+- [x] Repository setup and CI
+- [x] Position representation and FEN
+- [x] Attack and check detection
+- [x] Reversible move execution
+- [x] Pseudo-legal and legal move generation
+- [x] Special chess moves
+- [x] Coordinate move notation
+- [x] Recursive perft and initial reference validation
+- [ ] Perft divide
+- [ ] Extended reference validation
+- [ ] Checkmate and stalemate interfaces
+- [ ] Sanitizer verification
+- [ ] Final correctness gate
+- [ ] Evaluation and search
+- [ ] UCI protocol
+- [ ] Web application
+- [ ] Deployment
+- [ ] Game history and review
 
-## Progress
+## Planned Milestones
 
-### Position System
+| Target | Deliverable |
+|---|---|
+| October 31, 2026 | Repository, reproducible builds and CI |
+| December 21, 2026 | Legal move generation and perft correctness |
+| January 31, 2027 | Search and UCI |
+| February 28, 2027 | Deployed playable application |
+| March 31, 2027 | Game history and review |
+| April 30, 2027 | Feature freeze |
+| May 2027 | Testing, benchmarks, documentation and demonstration |
 
-- [x] Created `Position` class
-- [x] Added 64-square mailbox board representation (`a1 = 0`, `h8 = 63`)
-- [x] Added piece encoding
-- [x] Added side-to-move state
-- [x] Added castling rights
-- [x] Added en-passant target square
-- [x] Added halfmove and fullmove counters
-- [x] Added position reset functionality
-- [x] Added board and state accessors
-- [x] Added validation for invalid setter inputs
+## Engineering Principles
 
-### FEN
+- Correctness before optimisation.
+- Implement and test incrementally.
+- Preserve position invariants.
+- Avoid unnecessary dependencies and architectural complexity.
+- Verify performance claims through measurements.
+- Document implemented functionality separately from planned functionality.
 
-- [x] Parse board placement
-- [x] Parse side to move
-- [x] Parse castling rights
-- [x] Parse en-passant target square
-- [x] Parse halfmove clock
-- [x] Parse fullmove number
-- [x] Validate invalid piece characters and malformed board ranks
-- [x] Validate invalid side-to-move field
-- [x] Validate castling rights and king/rook placement
-- [x] Validate en-passant square and pawn placement
-- [x] Validate move counters
-- [x] Reject extra FEN fields
-- [x] Validate king counts and pawn placement on terminal ranks
-- [x] Preserve the previous position when FEN loading fails
-- [x] Serialize FEN and test round trips
-
-### Build and Testing
-
-- [x] CMake build configured
-- [x] GoogleTest integrated
-- [x] CTest configured
-- [x] Initial test infrastructure verified
-- [x] 81/81 tests passing locally
-- [x] 81/81 tests passing in GitHub Actions (author-reported)
-
-## Next Milestone: Legal Move Generation and Perft
-
-The next engine milestone is implementing pseudo-legal and legal move generation, followed by special moves, make/unmake, and perft validation.
-
-Correctness will be established using reference perft positions and node counts before moving on to search optimization.
-
-For the full project objectives, roadmap, scope, and architectural decisions, see [PROJECT_VISION.md](PROJECT_VISION.md).
+See [PROJECT_VISION.md](PROJECT_VISION.md) for the complete project scope, architecture and development decisions.
