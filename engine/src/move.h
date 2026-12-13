@@ -1,6 +1,7 @@
 #ifndef MOVE_H
 #define MOVE_H
 #include <bitset>
+#include <string>
 
 enum MoveType {
     NORMAL,
@@ -25,4 +26,7 @@ struct UndoState {
     int halfMoveClock;
     int fullMoveNumber;
 };
+// Conversion functions for squares and moves to string representations
+std::string squareToString(int square);
+std::string moveToString(const Move& move);
 #endif 

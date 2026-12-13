@@ -13,6 +13,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 add_executable(shatranj-one
     src/main.cpp
     src/position.cpp
+    src/move.cpp
 )
 
 # Enable useful compiler warnings
@@ -49,7 +50,9 @@ add_executable(engine_tests
     tests/move_test.cpp
     tests/move_generation_test.cpp
     tests/legal_move_test.cpp
+    tests/move_notation_test.cpp
     src/position.cpp
+    src/move.cpp
 )
 
 target_link_libraries(engine_tests
