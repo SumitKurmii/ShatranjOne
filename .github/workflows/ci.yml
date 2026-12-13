@@ -28,3 +28,23 @@ jobs:
 
       - name: Test
         run: ctest --test-dir engine/build --output-on-failure -C ${{ matrix.build_type }}
+
+  sanitizer:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure with sanitizers
+        run: >
+          cmake -S engine -B engine/build-sanitizer
+          -DCMAKE_BUILD_TYPE=Debug
+          -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=all"
+          -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined"
+
+      - name: Build
+        run: cmake --build engine/build-sanitizer
+
+      - name: Test
+        run: ctest --test-dir engine/build-sanitizer --output-on-failure
