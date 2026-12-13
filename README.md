@@ -25,17 +25,17 @@ The project prioritises correctness, maintainability, algorithmic understanding 
 
 ## Current Development Status
 
-**Last updated:** December 13, 2026
+**Last updated:** December 14, 2026
 
-- Local tests: **227/227 passing**
-- Reference perft tests: **22/22 passing**
-- GitHub Actions: **Successful**
-- Verified engine commit: `296fce1`
-- [Verified CI run #18](https://github.com/SumitKurmii/ShatranjOne/actions/runs/49115226665)
+- Local tests: **266/266 passing**
+- Perft and divide tests: **44/44 passing**
+- GitHub Actions: **Debug, Release and ASan/UBSan successful**
+- Verified engine commit: `cea6d2e`
+- [Verified CI run #24](https://github.com/SumitKurmii/ShatranjOne/actions/runs/49161086720)
 
-The engine currently supports position management, legal move generation, special chess moves, reversible moves, coordinate notation and recursive perft validation.
+The engine currently supports position management, legal move generation, special chess moves, reversible moves, coordinate notation, recursive perft validation, structured perft divide, and checkmate/stalemate detection.
 
-Search, evaluation and UCI are not implemented yet.
+Search, evaluation and UCI are not implemented yet. `makeMove()` is a low-level operation requiring a valid move; arbitrary external moves must be validated before execution. The executable does not yet print perft divide results. See [correctness gate review](docs/MOVE_GENERATION_GATE.md).
 
 ## Implemented Features
 
@@ -99,6 +99,8 @@ Search, evaluation and UCI are not implemented yet.
 - 64-bit node counts
 - Reference position validation
 - Position restoration after recursive traversal
+- Sorted per-root-move divide results with promotion suffixes
+- Checkmate and stalemate detection for the side to move
 
 ## Reference Perft Results
 
@@ -107,13 +109,13 @@ The following reference counts have passed automated tests.
 | Position | Depth 1 | Depth 2 | Depth 3 | Depth 4 |
 |---|---:|---:|---:|---:|
 | Starting position | 20 | 400 | 8,902 | 197,281 |
-| Kiwipete | 48 | 2,039 | 97,862 | — |
-| Position 3 | 14 | 191 | 2,812 | — |
-| Position 4 | 6 | 264 | 9,467 | — |
-| Position 5 | 44 | 1,486 | 62,379 | — |
-| Position 6 | 46 | 2,079 | 89,890 | — |
+| Kiwipete | 48 | 2,039 | 97,862 | 4,085,603 |
+| Position 3 | 14 | 191 | 2,812 | 43,238 |
+| Position 4 | 6 | 264 | 9,467 | 422,333 |
+| Position 5 | 44 | 1,486 | 62,379 | 2,103,487 |
+| Position 6 | 46 | 2,079 | 89,890 | 3,894,594 |
 
-A dash indicates a depth not yet tested by the current reference suite.
+All six positions pass at depths 1–4.
 
 Reference: [Chess Programming Wiki — Perft Results](https://www.chessprogramming.org/Perft_Results).
 
@@ -121,14 +123,16 @@ Reference: [Chess Programming Wiki — Perft Results](https://www.chessprogrammi
 
 | Test category | Passing tests |
 |---|---:|
-| Engine setup and Position/FEN | 81 |
+| Engine setup and Position/FEN | 90 |
 | Attack and check detection | 30 |
 | Make/unmake | 32 |
 | Pseudo-legal move generation | 30 |
 | Legal move filtering | 20 |
 | Coordinate notation | 12 |
-| Perft | 22 |
-| **Total** | **227** |
+| Perft | 27 |
+| Perft divide | 17 |
+| Checkmate and stalemate | 8 |
+| **Total** | **266** |
 
 ## Repository Structure
 
@@ -177,7 +181,7 @@ cmake -S engine -B engine/build
 cmake --build engine/build
 ```
 
-GoogleTest is obtained through CMake FetchContent.
+Requirements: CMake 3.20 or newer, a C++17 compiler, and network access for the initial GoogleTest download through CMake FetchContent.
 
 ## Run the Engine
 
@@ -211,7 +215,7 @@ ctest --test-dir engine/build -R Perft --output-on-failure
 
 ## Continuous Integration
 
-GitHub Actions configures, builds and tests the engine on Ubuntu using both Debug and Release configurations.
+GitHub Actions configures, builds and tests the engine on Ubuntu in Debug, Release and a separate AddressSanitizer/UndefinedBehaviorSanitizer configuration. CI #24 passed all three jobs; the sanitizer suite passed all 266 tests in 33.40 seconds, with no reported violations.
 
 CI runs on pushes and pull requests to `main`.
 
@@ -225,11 +229,11 @@ CI runs on pushes and pull requests to `main`.
 - [x] Special chess moves
 - [x] Coordinate move notation
 - [x] Recursive perft and initial reference validation
-- [ ] Perft divide
-- [ ] Extended reference validation
-- [ ] Checkmate and stalemate interfaces
-- [ ] Sanitizer verification
-- [ ] Final correctness gate
+- [x] Perft divide
+- [x] Extended reference validation
+- [x] Checkmate and stalemate interfaces
+- [x] Sanitizer verification
+- [ ] Final correctness gate (printable divide and validated external move entry point pending)
 - [ ] Evaluation and search
 - [ ] UCI protocol
 - [ ] Web application
