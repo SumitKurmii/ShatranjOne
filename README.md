@@ -27,15 +27,15 @@ The project prioritises correctness, maintainability, algorithmic understanding 
 
 **Last updated:** December 14, 2026
 
-- Local tests: **266/266 passing**
+- Local tests: **278/278 passing**
 - Perft and divide tests: **44/44 passing**
 - GitHub Actions: **Debug, Release and ASan/UBSan successful**
-- Verified engine commit: `cea6d2e`
-- [Verified CI run #24](https://github.com/SumitKurmii/ShatranjOne/actions/runs/49161086720)
+- Verified engine commit: `03960a6`
+- [Verified CI run #28](https://github.com/SumitKurmii/ShatranjOne/actions/runs/49355726136)
 
-The engine currently supports position management, legal move generation, special chess moves, reversible moves, coordinate notation, recursive perft validation, structured perft divide, and checkmate/stalemate detection.
+The engine currently supports position management, legal move generation, special chess moves, reversible moves, coordinate notation, recursive perft validation, printable perft divide, validated coordinate-move application, and checkmate/stalemate detection.
 
-Search, evaluation and UCI are not implemented yet. `makeMove()` is a low-level operation requiring a valid move; arbitrary external moves must be validated before execution. The executable does not yet print perft divide results. See [correctness gate review](docs/MOVE_GENERATION_GATE.md).
+The move-generation correctness gate was completed on December 14, 2026, seven days before its December 21 target. Search, evaluation and UCI are not implemented yet. Use `Position::tryMakeMove()` for external coordinate moves on a valid position; `makeMove()` remains an unchecked low-level primitive. See [correctness gate review](docs/MOVE_GENERATION_GATE.md).
 
 ## Implemented Features
 
@@ -76,6 +76,7 @@ Search, evaluation and UCI are not implemented yet. `makeMove()` is a low-level 
 - All four promotion choices
 - Reversible move execution using `UndoState`
 - Restoration of board state and position metadata
+- Validated coordinate-move application using `tryMakeMove(const std::string&, UndoState&)`, matching generated legal moves and preserving position and caller undo state on rejection
 
 ### Move Generation
 
@@ -100,6 +101,7 @@ Search, evaluation and UCI are not implemented yet. `makeMove()` is a low-level 
 - Reference position validation
 - Position restoration after recursive traversal
 - Sorted per-root-move divide results with promotion suffixes
+- Command-line divide output for the starting position, with input validation and total nodes
 - Checkmate and stalemate detection for the side to move
 
 ## Reference Perft Results
@@ -132,7 +134,10 @@ Reference: [Chess Programming Wiki — Perft Results](https://www.chessprogrammi
 | Perft | 27 |
 | Perft divide | 17 |
 | Checkmate and stalemate | 8 |
-| **Total** | **266** |
+| Validated move application | 12 |
+| **Total** | **278** |
+
+CLI smoke checks were performed separately on Windows; they are not included in the 278 automated tests.
 
 ## Repository Structure
 
@@ -159,6 +164,8 @@ ShatranjOne/
 │   │   ├── move_notation_test.cpp
 │   │   └── perft_test.cpp
 │   └── CMakeLists.txt
+├── docs/
+│   └── MOVE_GENERATION_GATE.md
 ├── PROJECT_VISION.md
 └── README.md
 ```
@@ -197,7 +204,21 @@ Linux / macOS:
 ./engine/build/shatranj-one
 ```
 
-The executable currently provides basic engine identification. An interactive chess interface and UCI support are planned.
+Without arguments, the executable prints its name and version. To print perft divide for the standard starting position:
+
+Windows:
+
+```powershell
+.\engine\build\shatranj-one.exe divide 3
+```
+
+Linux / macOS:
+
+```bash
+./engine/build/shatranj-one divide 3
+```
+
+The command prints each legal root move and its subtree node count, followed by `Total nodes: 8902` at depth 3. Depth must be a positive integer; malformed, out-of-range, zero or negative values, unsupported commands and incorrect argument counts are rejected. Depths 1–4 were manually verified on Windows. Very large valid depths are not bounded and may take impractical time or exceed the 64-bit node-count range. An interactive chess interface and UCI support are planned.
 
 ## Run Tests
 
@@ -215,7 +236,16 @@ ctest --test-dir engine/build -R Perft --output-on-failure
 
 ## Continuous Integration
 
-GitHub Actions configures, builds and tests the engine on Ubuntu in Debug, Release and a separate AddressSanitizer/UndefinedBehaviorSanitizer configuration. CI #24 passed all three jobs; the sanitizer suite passed all 266 tests in 33.40 seconds, with no reported violations.
+GitHub Actions configures, builds and tests the engine on Ubuntu in Debug, Release and a separate AddressSanitizer/UndefinedBehaviorSanitizer configuration. [CI #28](https://github.com/SumitKurmii/ShatranjOne/actions/runs/49355726136) passed all three jobs on engine commit `03960a6` (278/278 each), with no reported sanitizer violations.
+
+| Configuration | Tests passed | CTest wall time |
+|---|---:|---:|
+| Local Windows (reported) | 278/278 | 9.62 s |
+| CI Debug | 278/278 | 3.89 s |
+| CI Release | 278/278 | 1.06 s |
+| CI ASan/UBSan | 278/278 | 24.87 s |
+
+These are test-suite timings, not engine performance benchmarks. The CI builds the CLI but currently does not automate CLI smoke checks.
 
 CI runs on pushes and pull requests to `main`.
 
@@ -233,7 +263,9 @@ CI runs on pushes and pull requests to `main`.
 - [x] Extended reference validation
 - [x] Checkmate and stalemate interfaces
 - [x] Sanitizer verification
-- [ ] Final correctness gate (printable divide and validated external move entry point pending)
+- [x] Printable perft divide
+- [x] Validated external move application
+- [x] Final correctness gate (December 14, 2026)
 - [ ] Evaluation and search
 - [ ] UCI protocol
 - [ ] Web application
