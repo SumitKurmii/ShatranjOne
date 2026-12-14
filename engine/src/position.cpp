@@ -1,6 +1,7 @@
 #include "position.h"
 #include <sstream>
 #include <charconv>
+#include"move.h"
 using namespace std;
 Position::Position() {
     for (int i = 0; i < 64; i++) {
@@ -1044,3 +1045,16 @@ bool Position::isStalemate() {
     return !isInCheck(sideToMove) &&
            generateLegalMoves().empty();
 }
+
+bool Position::tryMakeMove(const std::string& moveStr, UndoState& undo) {
+    if (moveStr.length() < 4 || moveStr.length() > 5) {
+        return false;
+    }
+    auto legalMoves = generateLegalMoves();
+    for (const auto& move : legalMoves) {
+        if (moveToString(move) == moveStr) {
+            makeMove(move, undo);
+            return true;
+        }
+    }
+    return false;}

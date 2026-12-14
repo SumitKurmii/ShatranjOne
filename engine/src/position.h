@@ -95,5 +95,8 @@ std::vector<Move> generatePseudoLegalMoves() const;
 std::vector<Move> generateLegalMoves();
 bool isCheckmate();
 bool isStalemate();
+
+//try to make a move from a string representation and reject it if it's illegal, returning true if the move was made and false otherwise
+bool tryMakeMove(const std::string& moveStr, UndoState& undo);
 };
 #endif

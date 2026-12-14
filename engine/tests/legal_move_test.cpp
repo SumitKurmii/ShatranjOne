@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 #include "../src/position.h"
 #include <algorithm>
+#include <utility>
 
 namespace {
 
@@ -391,4 +392,230 @@ TEST(GameStatus, PositionUnchangedWithEnPassant) {
 
     p.isStalemate();
     EXPECT_EQ(p.fenSerialization(), before);
+}
+
+TEST(ValidatedMove, NormalMove) {
+    Position p;
+    ASSERT_TRUE(p.loadFEN(
+        "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"));
+
+    UndoState undo{};
+
+    ASSERT_TRUE(p.tryMakeMove("e2e3", undo));
+
+    EXPECT_EQ(p.getPieceCode(E2), EMPTY);
+    EXPECT_EQ(p.getPieceCode(E3), WP);
+    EXPECT_EQ(p.getSideToMove(), BLACK);
+    EXPECT_EQ(p.getEnPassantTargetSquare(), NO_SQUARE);
+}
+
+TEST(ValidatedMove, DoublePawnPush) {
+    Position p;
+    ASSERT_TRUE(p.loadFEN(
+        "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"));
+
+    UndoState undo{};
+
+    ASSERT_TRUE(p.tryMakeMove("e2e4", undo));
+
+    EXPECT_EQ(p.getPieceCode(E2), EMPTY);
+    EXPECT_EQ(p.getPieceCode(E4), WP);
+    EXPECT_EQ(p.getSideToMove(), BLACK);
+    EXPECT_EQ(p.getEnPassantTargetSquare(), E3);
+
+    EXPECT_EQ(p.fenSerialization(),
+        "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1");
+}
+
+TEST(ValidatedMove, InvalidMovesPreserveState) {
+    Position p;
+    ASSERT_TRUE(p.loadFEN(
+        "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"));
+
+    const auto before = p.fenSerialization();
+
+    const char* invalidMoves[] = {
+        "e2e5",
+        "e7e5",
+        "e4e5",
+        "e9e4",
+        "e2e2",
+        "e2",
+        "abcd",
+        "",
+        "e2e4q",
+        "e2e4extra"
+    };
+
+    UndoState undo{};
+
+    undo.capturedPiece = BP;
+    undo.castlingRights.set();
+    undo.enPassantTargetSquare = D6;
+    undo.halfMoveClock = 7;
+    undo.fullMoveNumber = 15;
+
+    const UndoState beforeUndo = undo;
+
+    for (const auto& move : invalidMoves) {
+        SCOPED_TRACE(move);
+
+        EXPECT_FALSE(p.tryMakeMove(move, undo));
+        EXPECT_EQ(p.fenSerialization(), before);
+
+        EXPECT_EQ(undo.capturedPiece, beforeUndo.capturedPiece);
+        EXPECT_EQ(undo.castlingRights, beforeUndo.castlingRights);
+        EXPECT_EQ(undo.enPassantTargetSquare,
+                  beforeUndo.enPassantTargetSquare);
+        EXPECT_EQ(undo.halfMoveClock, beforeUndo.halfMoveClock);
+        EXPECT_EQ(undo.fullMoveNumber, beforeUndo.fullMoveNumber);
+    }
+}
+
+TEST(ValidatedMove, RejectPinnedPieceMove) {
+    Position p;
+    ASSERT_TRUE(p.loadFEN(
+        "k3r3/8/8/8/8/8/4R3/4K3 w - - 0 1"));
+
+    UndoState undo{};
+    const auto before = p.fenSerialization();
+
+    EXPECT_FALSE(p.tryMakeMove("e2d2", undo));
+    EXPECT_EQ(p.fenSerialization(), before);
+}
+
+TEST(ValidatedMove, Castling) {
+    Position p;
+    ASSERT_TRUE(p.loadFEN(
+        "4k3/8/8/8/8/8/8/R3K2R w KQ - 0 1"));
+
+    UndoState undo{};
+
+    ASSERT_TRUE(p.tryMakeMove("e1g1", undo));
+
+    EXPECT_EQ(p.getPieceCode(G1), WK);
+    EXPECT_EQ(p.getPieceCode(F1), WR);
+    EXPECT_EQ(p.getPieceCode(E1), EMPTY);
+    EXPECT_EQ(p.getPieceCode(H1), EMPTY);
+
+    EXPECT_FALSE(p.getCastlingRights(0));
+    EXPECT_FALSE(p.getCastlingRights(1));
+    EXPECT_EQ(p.getSideToMove(), BLACK);
+}
+
+TEST(ValidatedMove, IllegalCastling) {
+    Position p;
+    ASSERT_TRUE(p.loadFEN(
+        "k4r2/8/8/8/8/8/8/4K2R w K - 0 1"));
+
+    UndoState undo{};
+    const auto before = p.fenSerialization();
+
+    EXPECT_FALSE(p.tryMakeMove("e1g1", undo));
+    EXPECT_EQ(p.fenSerialization(), before);
+}
+
+TEST(ValidatedMove, EnPassant) {
+    Position p;
+    ASSERT_TRUE(p.loadFEN(
+        "7k/8/8/3pP3/8/8/8/K7 w - d6 0 2"));
+
+    UndoState undo{};
+
+    ASSERT_TRUE(p.tryMakeMove("e5d6", undo));
+
+    EXPECT_EQ(p.getPieceCode(E5), EMPTY);
+    EXPECT_EQ(p.getPieceCode(D5), EMPTY);
+    EXPECT_EQ(p.getPieceCode(D6), WP);
+    EXPECT_EQ(undo.capturedPiece, BP);
+    EXPECT_EQ(p.getEnPassantTargetSquare(), NO_SQUARE);
+}
+
+TEST(ValidatedMove, IllegalEnPassant) {
+    Position p;
+    ASSERT_TRUE(p.loadFEN(
+        "7k/8/8/r4pPK/8/8/8/8 w - f6 0 2"));
+
+    UndoState undo{};
+    const auto before = p.fenSerialization();
+
+    EXPECT_FALSE(p.tryMakeMove("g5f6", undo));
+    EXPECT_EQ(p.fenSerialization(), before);
+}
+
+TEST(ValidatedMove, AllPromotionChoices) {
+    const std::pair<std::string, int> promotions[] = {
+        {"e7e8q", WQ},
+        {"e7e8r", WR},
+        {"e7e8b", WB},
+        {"e7e8n", WN}
+    };
+
+    for (const auto& [move, piece] : promotions) {
+        SCOPED_TRACE(move);
+
+        Position p;
+        ASSERT_TRUE(p.loadFEN(
+            "7k/4P3/8/8/8/8/8/K7 w - - 0 1"));
+
+        UndoState undo{};
+
+        ASSERT_TRUE(p.tryMakeMove(move, undo));
+
+        EXPECT_EQ(p.getPieceCode(E7), EMPTY);
+        EXPECT_EQ(p.getPieceCode(E8), piece);
+        EXPECT_EQ(p.getSideToMove(), BLACK);
+    }
+}
+
+TEST(ValidatedMove, InvalidPromotion) {
+    Position p;
+    ASSERT_TRUE(p.loadFEN(
+        "7k/4P3/8/8/8/8/8/K7 w - - 0 1"));
+
+    UndoState undo{};
+    const auto before = p.fenSerialization();
+
+    EXPECT_FALSE(p.tryMakeMove("e7e8", undo));
+    EXPECT_EQ(p.fenSerialization(), before);
+
+    EXPECT_FALSE(p.tryMakeMove("e7e8k", undo));
+    EXPECT_EQ(p.fenSerialization(), before);
+}
+
+TEST(ValidatedMove, MakeAndUnmake) {
+    Position p;
+    ASSERT_TRUE(p.loadFEN(
+        "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"));
+
+    UndoState undo{};
+    const auto before = p.fenSerialization();
+
+    ASSERT_TRUE(p.tryMakeMove("e2e4", undo));
+
+    Move move{E2, E4, DOUBLE_PAWN_PUSH};
+
+    p.unmakeMove(move, undo);
+
+    EXPECT_EQ(p.fenSerialization(), before);
+}
+
+TEST(ValidatedMove, ConsecutiveMoves) {
+    Position p;
+    ASSERT_TRUE(p.loadFEN(
+        "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"));
+
+    UndoState undo1{};
+    UndoState undo2{};
+    UndoState undo3{};
+
+    ASSERT_TRUE(p.tryMakeMove("e2e4", undo1));
+    ASSERT_TRUE(p.tryMakeMove("e7e5", undo2));
+    ASSERT_TRUE(p.tryMakeMove("g1f3", undo3));
+
+    EXPECT_EQ(p.getPieceCode(E4), WP);
+    EXPECT_EQ(p.getPieceCode(E5), BP);
+    EXPECT_EQ(p.getPieceCode(F3), WN);
+    EXPECT_EQ(p.getSideToMove(), BLACK);
+    EXPECT_EQ(p.getFullMoveNumber(), 2);
 }
