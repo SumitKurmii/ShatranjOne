@@ -1,0 +1,40 @@
+#include"search.h"
+#include"evaluation.h"
+#include <algorithm>
+#include <vector>
+/*
+**Negamax is a recursive search algorithm that explores the game tree to
+ find the best move for the current player. 
+ It assumes that both players play optimally and tries to maximize the score 
+ for the current player while minimizing the score for the opponent.
+  The algorithm uses a depth-first search approach, exploring moves to a specified depth 
+
+Static evaluation is used when the search reaches
+depth zero in a nonterminal position.
+
+Positions with no legal moves return a checkmate
+score or zero for stalemate.
+*/
+
+int negamax(Position& pos, int depth, int ply){
+    std::vector<Move> moves=pos.generateLegalMoves();
+    if(moves.empty()){
+        if(pos.isInCheck(pos.getSideToMove())){
+            return -MATE_SCORE+ply;
+        }else{
+            return 0;
+        }
+    }
+     if(depth==0){
+        return evaluate(pos);
+     }
+     int bestScore=-MATE_SCORE;
+     for(const Move& move:moves){
+        UndoState undo;
+        pos.makeMove(move,undo);
+        int score=-negamax(pos,depth-1,ply+1);
+        pos.unmakeMove(move,undo);
+        bestScore=std::max(bestScore,score);
+     }
+     return bestScore;
+}
