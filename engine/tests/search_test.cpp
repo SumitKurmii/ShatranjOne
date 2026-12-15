@@ -3,6 +3,7 @@
 #include "../src/evaluation.h"
 
 TEST(Negamax, DepthZeroEvaluation) {
+
     Position p;
     ASSERT_TRUE(p.loadFEN(
         "4k3/8/8/8/8/8/8/3QK3 w - - 0 1"));
@@ -136,6 +137,217 @@ TEST(Negamax, PositionPreservation) {
         const auto before = p.fenSerialization();
 
         negamax(p, 2, 0);
+
+        EXPECT_EQ(p.fenSerialization(), before);
+    }
+}
+
+TEST(Search, WhiteCapturesFreeQueen) {
+    Position p;
+    ASSERT_TRUE(p.loadFEN(
+        "4k3/8/8/3q4/8/8/8/3QK3 w - - 0 1"));
+
+    SearchResult result = search(p, 1);
+
+    ASSERT_TRUE(result.bestMove.has_value());
+    EXPECT_EQ(moveToString(result.bestMove.value()), "d1d5");
+    EXPECT_EQ(result.score, 900);
+}
+
+TEST(Search, BlackCapturesFreeQueen) {
+    Position p;
+    ASSERT_TRUE(p.loadFEN(
+        "4k3/8/8/3q4/8/8/8/3QK3 b - - 0 1"));
+
+    SearchResult result = search(p, 1);
+
+    ASSERT_TRUE(result.bestMove.has_value());
+    EXPECT_EQ(moveToString(result.bestMove.value()), "d5d1");
+    EXPECT_EQ(result.score, 900);
+}
+
+TEST(Search, MateInOne) {
+    Position p;
+    ASSERT_TRUE(p.loadFEN(
+        "6k1/5ppp/8/8/8/8/8/R3K3 w - - 0 1"));
+
+    SearchResult result = search(p, 1);
+
+    ASSERT_TRUE(result.bestMove.has_value());
+    EXPECT_EQ(moveToString(result.bestMove.value()), "a1a8");
+    EXPECT_EQ(result.score, MATE_SCORE - 1);
+
+    UndoState undo;
+    p.makeMove(result.bestMove.value(), undo);
+
+    EXPECT_TRUE(p.isCheckmate());
+
+    p.unmakeMove(result.bestMove.value(), undo);
+}
+
+TEST(Search, CheckmatedPosition) {
+    Position p;
+    ASSERT_TRUE(p.loadFEN(
+        "7k/6Q1/5K2/8/8/8/8/8 b - - 0 1"));
+
+    SearchResult result = search(p, 3);
+
+    EXPECT_FALSE(result.bestMove.has_value());
+    EXPECT_EQ(result.score, -MATE_SCORE);
+}
+
+TEST(Search, StalematedPosition) {
+    Position p;
+    ASSERT_TRUE(p.loadFEN(
+        "7k/5Q2/6K1/8/8/8/8/8 b - - 0 1"));
+
+    SearchResult result = search(p, 3);
+
+    EXPECT_FALSE(result.bestMove.has_value());
+    EXPECT_EQ(result.score, 0);
+}
+
+TEST(Search, DepthZero) {
+    Position p;
+    ASSERT_TRUE(p.loadFEN(
+        "4k3/8/8/8/8/8/8/3QK3 w - - 0 1"));
+
+    SearchResult result = search(p, 0);
+
+    EXPECT_FALSE(result.bestMove.has_value());
+    EXPECT_EQ(result.score, 900);
+}
+
+TEST(Search, TerminalPositionAtDepthZero) {
+    Position p;
+    ASSERT_TRUE(p.loadFEN(
+        "7k/6Q1/5K2/8/8/8/8/8 b - - 0 1"));
+
+    SearchResult result = search(p, 0);
+
+    EXPECT_FALSE(result.bestMove.has_value());
+    EXPECT_EQ(result.score, -MATE_SCORE);
+
+    ASSERT_TRUE(p.loadFEN(
+        "7k/5Q2/6K1/8/8/8/8/8 b - - 0 1"));
+
+    result = search(p, 0);
+
+    EXPECT_FALSE(result.bestMove.has_value());
+    EXPECT_EQ(result.score, 0);
+}
+
+TEST(Search, EqualScoreRetainsFirstMove) {
+    Position p;
+    ASSERT_TRUE(p.loadFEN(
+        "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"));
+
+    auto moves = p.generateLegalMoves();
+    ASSERT_FALSE(moves.empty());
+
+    SearchResult result = search(p, 1);
+
+    ASSERT_TRUE(result.bestMove.has_value());
+    EXPECT_EQ(result.score, 0);
+    EXPECT_EQ(moveToString(result.bestMove.value()),
+              moveToString(moves.front()));
+}
+
+TEST(Search, NegativeBestScore) {
+    Position p;
+    ASSERT_TRUE(p.loadFEN(
+        "r3k3/8/8/8/8/8/8/4K3 w - - 0 1"));
+
+    SearchResult result = search(p, 1);
+
+    EXPECT_TRUE(result.bestMove.has_value());
+    EXPECT_EQ(result.score, -500);
+}
+
+TEST(Search, AvoidLosingCapture) {
+    Position p;
+    ASSERT_TRUE(p.loadFEN(
+        "3r3k/8/8/3p4/8/8/8/3Q3K w - - 0 1"));
+
+    SearchResult result1 = search(p, 1);
+    SearchResult result2 = search(p, 2);
+
+    ASSERT_TRUE(result1.bestMove.has_value());
+    ASSERT_TRUE(result2.bestMove.has_value());
+
+    EXPECT_EQ(moveToString(result1.bestMove.value()), "d1d5");
+    EXPECT_EQ(result1.score, 400);
+
+    EXPECT_NE(moveToString(result2.bestMove.value()), "d1d5");
+    EXPECT_EQ(result2.score, 300);
+}
+
+TEST(Search, ScoreConsistencyAndLegalMove) {
+    const char* positions[] = {
+        "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "4k3/8/8/3q4/8/8/8/3QK3 w - - 0 1",
+        "4k3/8/8/3q4/8/8/8/3QK3 b - - 0 1",
+        "6k1/5ppp/8/8/8/8/8/R3K3 w - - 0 1",
+        "3r3k/8/8/3p4/8/8/8/3Q3K w - - 0 1"
+    };
+
+    for (const auto& fen : positions) {
+        SCOPED_TRACE(fen);
+
+        Position p;
+        ASSERT_TRUE(p.loadFEN(fen));
+
+        for (int depth = 1; depth <= 3; depth++) {
+            SCOPED_TRACE(depth);
+
+            auto legalMoves = p.generateLegalMoves();
+            SearchResult result = search(p, depth);
+
+            EXPECT_EQ(result.score, negamax(p, depth, 0));
+            ASSERT_TRUE(result.bestMove.has_value());
+
+            bool found = false;
+
+            for (const Move& move : legalMoves) {
+                if (moveToString(move) ==
+                    moveToString(result.bestMove.value())) {
+                    found = true;
+                    break;
+                }
+            }
+
+            ASSERT_TRUE(found);
+
+            UndoState undo;
+            p.makeMove(result.bestMove.value(), undo);
+
+            int score = -negamax(p, depth - 1, 1);
+
+            p.unmakeMove(result.bestMove.value(), undo);
+
+            EXPECT_EQ(score, result.score);
+        }
+    }
+}
+
+TEST(Search, PositionPreservation) {
+    const char* positions[] = {
+        "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
+        "4k3/8/8/8/8/8/8/R3K2R w KQ - 7 10",
+        "7k/8/8/3pP3/8/8/8/K7 w - d6 0 2",
+        "7k/4P3/8/8/8/8/8/K7 w - - 0 1"
+    };
+
+    for (const auto& fen : positions) {
+        SCOPED_TRACE(fen);
+
+        Position p;
+        ASSERT_TRUE(p.loadFEN(fen));
+
+        const auto before = p.fenSerialization();
+
+        search(p, 2);
 
         EXPECT_EQ(p.fenSerialization(), before);
     }

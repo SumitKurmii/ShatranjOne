@@ -2,6 +2,7 @@
 #include"evaluation.h"
 #include <algorithm>
 #include <vector>
+
 /*
 **Negamax is a recursive search algorithm that explores the game tree to
  find the best move for the current player. 
@@ -38,3 +39,37 @@ int negamax(Position& pos, int depth, int ply){
      }
      return bestScore;
 }
+
+SearchResult search(Position& pos, int depth) {
+std::vector<Move>moves=pos.generateLegalMoves();
+struct SearchResult result;
+if(moves.empty()){
+    if(pos.isInCheck(pos.getSideToMove())){
+        result.score=-MATE_SCORE;
+    }
+    else result.score=0;
+    return result;
+}
+if(depth==0){
+    result.score=evaluate(pos);
+    return result;
+}
+int bestScore=-MATE_SCORE;
+std::optional<Move> bestMove;
+for(const Move& move:moves){
+    UndoState undo;
+    pos.makeMove(move,undo);
+    int score=-negamax(pos,depth-1,1);
+    pos.unmakeMove(move,undo);
+    if(score>bestScore){
+        bestScore=score;
+        bestMove=move;
+    }
+}
+result.score=bestScore;
+result.bestMove=bestMove;
+return result;
+}
+
+
+
