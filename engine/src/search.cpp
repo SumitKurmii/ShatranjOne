@@ -17,8 +17,9 @@ Positions with no legal moves return a checkmate
 score or zero for stalemate.
 */
 
-int negamax(Position& pos, int depth, int ply){
-    std::vector<Move> moves=pos.generateLegalMoves();
+static int negamaxImpl(Position& pos,int depth , int ply,std::uint64_t& nodes){
+    nodes++;
+std::vector<Move> moves=pos.generateLegalMoves();
     if(moves.empty()){
         if(pos.isInCheck(pos.getSideToMove())){
             return -MATE_SCORE+ply;
@@ -33,24 +34,37 @@ int negamax(Position& pos, int depth, int ply){
      for(const Move& move:moves){
         UndoState undo;
         pos.makeMove(move,undo);
-        int score=-negamax(pos,depth-1,ply+1);
+        int score=-negamaxImpl(pos,depth-1,ply+1,nodes);
         pos.unmakeMove(move,undo);
         bestScore=std::max(bestScore,score);
      }
      return bestScore;
 }
 
+
+//it works as a wraper
+int negamax(Position& pos, int depth, int ply){
+    std:: uint64_t nodes=0;
+   return negamaxImpl(pos,depth,ply,nodes);
+}
+
+
+
 SearchResult search(Position& pos, int depth) {
 std::vector<Move>moves=pos.generateLegalMoves();
-struct SearchResult result;
+ SearchResult result{};
+result.nodes=1;
 if(moves.empty()){
+
     if(pos.isInCheck(pos.getSideToMove())){
         result.score=-MATE_SCORE;
+
     }
     else result.score=0;
     return result;
 }
 if(depth==0){
+ 
     result.score=evaluate(pos);
     return result;
 }
@@ -59,7 +73,7 @@ std::optional<Move> bestMove;
 for(const Move& move:moves){
     UndoState undo;
     pos.makeMove(move,undo);
-    int score=-negamax(pos,depth-1,1);
+    int score=-negamaxImpl(pos,depth-1,1,result.nodes);
     pos.unmakeMove(move,undo);
     if(score>bestScore){
         bestScore=score;
@@ -70,6 +84,3 @@ result.score=bestScore;
 result.bestMove=bestMove;
 return result;
 }
-
-
-

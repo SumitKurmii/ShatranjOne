@@ -352,3 +352,81 @@ TEST(Search, PositionPreservation) {
         EXPECT_EQ(p.fenSerialization(), before);
     }
 }
+
+//NegamaxImpl test
+TEST(Search, NodeCountDepthZero) {
+    Position p;
+    ASSERT_TRUE(p.loadFEN(
+        "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"));
+
+    EXPECT_EQ(search(p, 0).nodes, 1ULL);
+}
+
+TEST(Search, NodeCountDepthOne) {
+    Position p;
+    ASSERT_TRUE(p.loadFEN(
+        "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"));
+
+    EXPECT_EQ(search(p, 1).nodes, 21ULL);
+}
+
+TEST(Search, NodeCountDepthTwo) {
+    Position p;
+    ASSERT_TRUE(p.loadFEN(
+        "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"));
+
+    EXPECT_EQ(search(p, 2).nodes, 421ULL);
+}
+
+TEST(Search, NodeCountDepthThree) {
+    Position p;
+    ASSERT_TRUE(p.loadFEN(
+        "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"));
+
+    EXPECT_EQ(search(p, 3).nodes, 9323ULL);
+}
+
+TEST(Search, NodeCountDepthFour) {
+    Position p;
+    ASSERT_TRUE(p.loadFEN(
+        "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"));
+
+    EXPECT_EQ(search(p, 4).nodes, 206604ULL);
+}
+
+TEST(Search, CheckmateNodeCount) {
+    Position p;
+    ASSERT_TRUE(p.loadFEN(
+        "7k/6Q1/5K2/8/8/8/8/8 b - - 0 1"));
+
+    SearchResult result = search(p, 3);
+
+    EXPECT_EQ(result.nodes, 1ULL);
+    EXPECT_EQ(result.score, -MATE_SCORE);
+    EXPECT_FALSE(result.bestMove.has_value());
+}
+
+TEST(Search, StalemateNodeCount) {
+    Position p;
+    ASSERT_TRUE(p.loadFEN(
+        "7k/5Q2/6K1/8/8/8/8/8 b - - 0 1"));
+
+    SearchResult result = search(p, 3);
+
+    EXPECT_EQ(result.nodes, 1ULL);
+    EXPECT_EQ(result.score, 0);
+    EXPECT_FALSE(result.bestMove.has_value());
+}
+
+TEST(Search, NodeCounterResets) {
+    Position p;
+    ASSERT_TRUE(p.loadFEN(
+        "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"));
+
+    SearchResult first = search(p, 2);
+    SearchResult second = search(p, 2);
+
+    EXPECT_EQ(first.nodes, 421ULL);
+    EXPECT_EQ(second.nodes, 421ULL);
+    EXPECT_EQ(first.score, second.score);
+}
