@@ -15,6 +15,7 @@ add_executable(shatranj-one
     src/position.cpp
     src/move.cpp
     src/perft.cpp
+    src/evaluation.cpp
 )
 
 # Enable useful compiler warnings
@@ -53,9 +54,11 @@ add_executable(engine_tests
     tests/legal_move_test.cpp
     tests/move_notation_test.cpp
     tests/perft_test.cpp
+    tests/evaluation_test.cpp
     src/position.cpp
     src/move.cpp
     src/perft.cpp
+    src/evaluation.cpp
 )
 
 target_link_libraries(engine_tests
