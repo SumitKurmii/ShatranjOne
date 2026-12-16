@@ -19,3 +19,5 @@ Makefile
 # OS files
 .DS_Store
 Thumbs.db
+# Engine build directories
+/engine/build-*/

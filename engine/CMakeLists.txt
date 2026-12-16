@@ -18,6 +18,14 @@ add_executable(shatranj-one
     src/evaluation.cpp
     src/search.cpp
 )
+add_executable(search_benchmark
+    benchmarks/search_benchmark.cpp
+    src/position.cpp
+    src/move.cpp
+    src/perft.cpp
+    src/evaluation.cpp
+    src/search.cpp
+)
 
 # Enable useful compiler warnings
 if(MSVC)
