@@ -17,5 +17,6 @@ struct SearchResult {
 };
 
 SearchResult search(Position& pos, int depth);
-
+int alphaBeta(Position& pos, int depth, int ply);
+SearchResult searchAlphaBeta(Position& pos, int depth);
 #endif // SEARCH_H
