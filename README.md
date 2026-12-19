@@ -1,135 +1,157 @@
 # ShatranjOne
 
 [![C++ Engine CI](https://github.com/SumitKurmii/ShatranjOne/actions/workflows/ci.yml/badge.svg)](https://github.com/SumitKurmii/ShatranjOne/actions/workflows/ci.yml)
+![C++17](https://img.shields.io/badge/C%2B%2B-17-00599C?logo=cplusplus&logoColor=white)
+![CMake](https://img.shields.io/badge/Build-CMake-064F8C?logo=cmake&logoColor=white)
+![Status](https://img.shields.io/badge/Status-In%20Development-orange)
 
-ShatranjOne is a chess engine I built from scratch in C++17. It generates legal moves, evaluates positions, and picks a move using fixed-depth negamax with alpha-beta pruning. The engine works today; UCI support and a playable web app are planned.
+A chess engine written from scratch in C++17, built to become a full-stack chess platform for playing, reviewing and analysing games.
 
-## What works
+The engine has its own board representation, FEN parser, legal move generator, reversible move execution, evaluation and alpha-beta search. The project favours correctness, reproducible tests and measured performance over feature count.
 
-- **Board and rules:** FEN parsing and serialization, legal move generation (including castling, en passant, and promotion), reversible moves, checkmate, and stalemate.
-- **Correctness:** Perft checks against six reference positions. The [verified CI run](https://github.com/SumitKurmii/ShatranjOne/actions/runs/49888965616) passed 335 tests in Debug, Release, and AddressSanitizer/UndefinedBehaviorSanitizer builds.
-- **Search:** Material evaluation, plain negamax as a baseline, and fail-soft alpha-beta with mate-distance scoring.
+## Status
 
-## Engine architecture
+*As of December 17, 2026 — commit [`90cfb9d`](https://github.com/SumitKurmii/ShatranjOne/commit/90cfb9dd7095c09cf50eaadb400f804b03418c3e), [CI run #36](https://github.com/SumitKurmii/ShatranjOne/actions/runs/49888965616).*
 
-| Module | Responsibility |
-| --- | --- |
-| [Position](engine/src/position.cpp) | 64-square board, FEN, attack detection, legal move generation, and make/unmake |
-| [Move](engine/src/move.h) | Move representation and coordinate notation |
-| [Evaluation](engine/src/evaluation.cpp) | Material score from the side-to-move's perspective |
-| [Search](engine/src/search.cpp) | Negamax, fail-soft alpha-beta, best-move selection, and node counting |
-| [Perft](engine/src/perft.cpp) | Counts legal move sequences and reports totals by root move |
+| Area | State |
+|---|---|
+| Position, FEN, attacks, make/unmake, legal moves, special moves | Done |
+| Perft, perft divide, checkmate and stalemate detection | Done |
+| Material evaluation, negamax, alpha-beta | Done |
+| Search benchmark | Done (one position, see [limitations](#limitations)) |
+| Search limits, iterative deepening, move ordering, quiescence | Next |
+| UCI, hashing and repetition, transposition table | Planned |
+| Web application, game history and review | Planned |
 
-Moves are applied and undone on the same position. An `UndoState` holds the information needed to restore it. This lets the recursive search explore a branch without leaving changes behind for the next one.
+**Tests:** 335/335 passing in all three CI configurations.
 
-## How search works
+| CI configuration | Tests passed | Suite time |
+|---|---:|---:|
+| Debug | 335/335 | 6.53 s |
+| Release | 335/335 | 2.52 s |
+| ASan + UBSan | 335/335 | 39.84 s |
 
-1. Generate legal moves. With no legal moves, return a mate score if the side to move is in check, or zero for stalemate.
-2. At depth zero, return the material score. Otherwise, try each legal move, recurse, negate the opponent's score, and undo the move.
-3. Alpha-beta carries a score window down the tree. When a move reaches or exceeds beta, the remaining siblings cannot change the decision at that node.
-4. The root reports the best move, score, and visited node count. Mate scores include the distance from the root, so the engine prefers faster wins and slower losses.
+The move-generation correctness gate was closed on December 14, 2026; its evidence is in [`docs/MOVE_GENERATION_GATE.md`](docs/MOVE_GENERATION_GATE.md).
 
-Plain negamax stays in the code as a reference for checking alpha-beta's scores. The current search has no quiescence, so a recapture just beyond the depth limit can still be missed.
+## Results
 
-## Benchmark: alpha-beta vs. plain negamax
+### Move generation (perft, nodes at depth 4)
 
-Both searches used the standard starting position, the same material evaluation, and the same search depths. Timings are medians of seven runs per algorithm and depth, measured in a Windows 11 Release build with GCC.
+All six reference positions pass at depths 1-4 in the test suite. Counts are from the [Chess Programming Wiki](https://www.chessprogramming.org/Perft_Results).
 
-| Depth (plies) | Negamax nodes | Alpha-beta nodes | Negamax (ms) | Alpha-beta (ms) |
-| ---: | ---: | ---: | ---: | ---: |
-| 1 | 21 | 21 | 0.0581 | 0.0605 |
-| 2 | 421 | 60 | 0.7056 | 0.2155 |
-| 3 | 9,323 | 586 | 21.7380 | 0.9257 |
-| 4 | 206,604 | 1,417 | 293.9970 | 2.0741 |
+| Position | Depth 4 nodes |
+|---|---:|
+| Starting position | 197,281 |
+| Kiwipete | 4,085,603 |
+| Position 3 | 43,238 |
+| Position 4 | 422,333 |
+| Position 5 | 2,103,487 |
+| Position 6 | 3,894,594 |
 
-The scores agreed at every measured depth. At depth 4, alpha-beta visited **99.31% fewer nodes** and ran **141.75× faster** by median runtime. At depth 1 it was slightly slower. The starting position produces many equal scores under material-only evaluation, so this benchmark measures pruning on one position, not general speedup or playing strength.
+### Search: alpha-beta vs plain negamax
 
-See the [full benchmark report](docs/benchmarks.md) and [benchmark source](engine/benchmarks/search_benchmark.cpp).
+Starting position, depth 4, material evaluation, no move ordering, Release build, median of 7 runs on Windows 11 with GCC 16.2.0 (MinGW-w64).
 
-## Reference Perft Results
+| | Nodes | Median time |
+|---|---:|---:|
+| Plain negamax | 206,604 | 294.0 ms |
+| Alpha-beta | 1,417 | 2.07 ms |
 
-Perft is used to validate legal move generation and reversible move execution.
-
-| Position | Depth 1 | Depth 2 | Depth 3 | Depth 4 |
-|---|---:|---:|---:|---:|
-| Starting position | 20 | 400 | 8,902 | 197,281 |
-| Kiwipete | 48 | 2,039 | 97,862 | 4,085,603 |
-| Position 3 | 14 | 191 | 2,812 | 43,238 |
-| Position 4 | 6 | 264 | 9,467 | 422,333 |
-| Position 5 | 44 | 1,486 | 62,379 | 2,103,487 |
-| Position 6 | 46 | 2,079 | 89,890 | 3,894,594 |
-
-Perft counts only legal sequences reaching the requested depth. Search node counts also include internal positions and the root. That is why the starting position has 8,902 perft nodes but 9,323 plain negamax nodes at depth 3.
-
-## Tests and CI
-
-| Coverage | Tests |
-| --- | ---: |
-| Engine setup, position, and FEN | 90 |
-| Attack and check detection | 30 |
-| Make/unmake | 32 |
-| Pseudo-legal generation and legal filtering | 50 |
-| Coordinate notation | 12 |
-| Perft and divide | 44 |
-| Checkmate and stalemate | 8 |
-| Validated move application | 12 |
-| Material evaluation | 12 |
-| Negamax, root search, and alpha-beta | 45 |
-| **Total** | **335** |
-
-The search tests cover score agreement, legal best moves, mate distance, node counts, and position restoration. The [recorded CI run](https://github.com/SumitKurmii/ShatranjOne/actions/runs/49888965616) passed in Debug, Release, and ASan/UBSan configurations. See the [search tests](engine/tests/search_test.cpp) and the [move-generation correctness report](docs/MOVE_GENERATION_GATE.md).
+Both return the same score. This benchmark uses one position, and a material-only evaluation produces many equal scores, which makes cutoffs unusually effective. Treat the numbers as a first measurement, not a general speedup. Full tables: [`docs/benchmarks.md`](docs/benchmarks.md).
 
 ## Quick start
 
-Requires a C++17 compiler, CMake 3.20+, and internet access during the first configuration to fetch GoogleTest. Run the commands from the repository root after cloning.
+Requirements: CMake 3.20 or newer, a C++17 compiler, and network access for the first configure (GoogleTest is fetched with CMake FetchContent).
 
-```sh
-git clone https://github.com/SumitKurmii/ShatranjOne.git
-cd ShatranjOne
-cmake -S engine -B engine/build -DCMAKE_BUILD_TYPE=Debug
-cmake --build engine/build -j 4
+```bash
+# Linux / macOS
+cmake -S engine -B engine/build -DCMAKE_BUILD_TYPE=Release
+cmake --build engine/build
+```
+
+```powershell
+# Windows (MinGW)
+cmake -S engine -B engine/build -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release
+cmake --build engine/build
+```
+
+Use a Release build for any performance measurement. Use `-DCMAKE_BUILD_TYPE=Debug` when debugging.
+
+**Run the tests**
+
+```bash
 ctest --test-dir engine/build --output-on-failure
-./engine/build/shatranj-one divide 3
+ctest --test-dir engine/build -R Perft --output-on-failure   # perft only
 ```
 
-On Windows with MinGW, configure with `cmake -S engine -B engine/build -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Debug` and run `.\engine\build\shatranj-one.exe divide 3`. The build and test commands are the same.
+**Perft divide** (per-move node counts from the starting position)
 
-`divide 3` prints the number of legal continuations under each starting move and ends with `Total nodes: 8902`. Search is available through the [C++ interface](engine/src/search.h) and the benchmark executable.
-
-To build the benchmark in Release:
-
-```sh
-cmake -S engine -B engine/build-release -DCMAKE_BUILD_TYPE=Release
-cmake --build engine/build-release --target search_benchmark -j 4
-./engine/build-release/search_benchmark
+```bash
+./engine/build/shatranj-one divide 3      # Windows: .\engine\build\shatranj-one.exe divide 3
 ```
 
-On Windows with MinGW, add `-G "MinGW Makefiles"` to the configure command and run `.\engine\build-release\search_benchmark.exe`.
+**Search benchmark**
 
-## Repository layout
+```bash
+./engine/build/search_benchmark           # Windows: .\engine\build\search_benchmark.exe
+```
+
+Build targets: `shatranj-one` (engine), `engine_tests` (tests), `search_benchmark` (benchmark).
+
+## Project layout
 
 ```text
-engine/
-  src/          Board, rules, evaluation, search, and CLI
-  tests/        GoogleTest regression tests
-  benchmarks/   Standalone search benchmark
-docs/           Correctness reports and benchmark measurements
+ShatranjOne/
+├── engine/
+│   ├── src/          position, move, perft, evaluation, search, main
+│   ├── tests/        GoogleTest suites (one file per module)
+│   ├── benchmarks/   search_benchmark.cpp
+│   └── CMakeLists.txt
+├── docs/             benchmarks.md, MOVE_GENERATION_GATE.md
+├── .github/workflows/ci.yml
+├── PROJECT_VISION.md
+└── README.md
 ```
 
-## Code and docs
+| Module | Responsibility |
+|---|---|
+| `position` | Board state, FEN, attacks, legal moves, make/unmake, game status |
+| `move` | Move representation and coordinate notation (`e2e4`, `e7e8q`) |
+| `perft` | Move-tree validation and divide |
+| `evaluation` | Material evaluation, relative to the side to move |
+| `search` | Negamax and fail-soft alpha-beta with mate-distance scoring |
 
-- [Position and legal move generation](engine/src/position.cpp)
-- [Evaluation](engine/src/evaluation.cpp), [search](engine/src/search.cpp), and [search tests](engine/tests/search_test.cpp)
-- [Move-generation correctness report](docs/MOVE_GENERATION_GATE.md) and [benchmark report](docs/benchmarks.md)
-- [Project vision](PROJECT_VISION.md)
+## Design decisions
 
-## Next milestones
+- 64-square mailbox board (`a1 = 0`, `h8 = 63`) behind a Position interface; bitboards only if measurement justifies them.
+- Legality by make, king-safety test and unmake; correctness is checked with perft before any search optimisation.
+- Plain negamax is kept as a reference implementation, so alpha-beta results can be checked against it.
+- `tryMakeMove` validates external coordinate moves against the generated legal moves; `makeMove` is an unchecked internal primitive.
+- The engine is independent of the planned web application and will talk to it over UCI.
 
-1. Add quiescence search so leaf evaluation can see immediate tactical replies.
-2. Add iterative deepening and search limits, then improve move ordering.
-3. Add position hashing, repetition handling, and a transposition table.
-4. Add UCI support, then connect the engine to a playable web app.
+## Roadmap
 
-The CLI is for engine information and perft divide for now. Search uses material-only evaluation, and playing strength has not been formally measured.
+- [x] Repository, build and CI (Debug, Release, ASan/UBSan)
+- [x] Position, FEN, legal moves, perft and divide (gate closed Dec 14, 2026)
+- [x] Evaluation, negamax, alpha-beta, first benchmark
+- [ ] Search limits, iterative deepening, move ordering, quiescence
+- [ ] UCI, hashing and repetition, transposition table, benchmarks and strength tests (target Jan 31, 2027)
+- [ ] Deployed playable web application (target Feb 28, 2027)
+- [ ] Game history and review (target Mar 31, 2027)
+- [ ] Feature freeze Apr 30, 2027; documentation and demo in May 2027
 
-Built by [Sumit Kurmi](https://github.com/SumitKurmii), B.Tech ECE, NIT Jamshedpur.
+Scope, decisions and deferred features are in [`PROJECT_VISION.md`](PROJECT_VISION.md).
+
+## Limitations
+
+- Evaluation is material only; the engine plays no usable game yet.
+- No iterative deepening, time or node limits, move ordering, quiescence search, transposition table or UCI yet.
+- The search does not yet handle repetition, the fifty-move rule or insufficient material.
+- The benchmark covers one position on one machine; broader position sets are planned.
+- CLI smoke checks are manual and are not part of the automated tests.
+
+## Documentation
+
+- [`PROJECT_VISION.md`](PROJECT_VISION.md) — objectives, architecture, scope, roadmap and decisions
+- [`docs/benchmarks.md`](docs/benchmarks.md) — recorded benchmark results and method
+- [`docs/MOVE_GENERATION_GATE.md`](docs/MOVE_GENERATION_GATE.md) — move-generation correctness gate review
